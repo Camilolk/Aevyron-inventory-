@@ -1,8 +1,8 @@
 # Aevyron Inventory API — MVP
 
-**Español:** API de inventario con Python y FastAPI. Guarda los datos temporalmente en memoria; se pierden al reiniciar. La base de datos, la interfaz web y la IA todavía no están implementadas.
+**Español:** API de inventario con Python y FastAPI. Guarda datos en SQLite (inventory.sqlite3). PostgreSQL, la interfaz web y la IA siguen pendientes.
 
-**English:** Inventory API built with Python and FastAPI. Data is stored in memory and resets on restart. Database, frontend and AI integrations are not implemented yet.
+**English:** Inventory API built with Python and FastAPI. Data persists in SQLite (inventory.sqlite3). PostgreSQL, frontend and AI remain planned.
 
 ## Run / Ejecutar
 
