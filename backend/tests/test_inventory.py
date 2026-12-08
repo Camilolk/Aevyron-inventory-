@@ -1,12 +1,23 @@
 import pytest
 from fastapi.testclient import TestClient
 from app import main
+from app.security import hash_password
 
 @pytest.fixture(autouse=True)
 def reset_store(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'DB_PATH', str(tmp_path / 'test.sqlite3'))
 
 client = TestClient(main.app)
+
+@pytest.fixture(autouse=True)
+def authenticate(reset_store):
+    with main.database() as db:
+        db.execute('INSERT INTO users VALUES(?,?,?)', ('admin', hash_password('test-password-123'), 'admin'))
+    token = client.post('/auth/login', json={'username':'admin','password':'test-password-123'}).json()['token']
+    client.headers['Authorization'] = 'Bearer ' + token
+    yield
+    client.headers.pop('Authorization', None)
+
 
 def test_create_and_move_stock():
     created = client.post("/products", json={"sku": "A-001", "name": "Widget", "price": "12.50", "stock": 3})
@@ -28,3 +39,14 @@ def test_duplicate_sku_rejected():
     payload = {"sku": "DUP", "name": "Box", "price": 5}
     assert client.post("/products", json=payload).status_code == 201
     assert client.post("/products", json=payload).status_code == 409
+
+def test_role_permissions():
+    assert client.post('/users', json={'username':'worker','password':'test-password-456','role':'warehouse'}).status_code == 201
+    with TestClient(main.app) as worker:
+        assert worker.get('/products').status_code == 401
+        token = worker.post('/auth/login', json={'username':'worker','password':'test-password-456'}).json()['token']
+        worker.headers['Authorization'] = 'Bearer ' + token
+        assert worker.get('/products').status_code == 200
+        assert worker.post('/products', json={'sku':'X','name':'Box','price':1}).status_code == 403
+        assert worker.post('/auth/logout').status_code == 200
+        assert worker.get('/products').status_code == 401
