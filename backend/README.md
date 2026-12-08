@@ -23,7 +23,7 @@ Open `http://127.0.0.1:8000/docs` to use Swagger UI.
 
 ```bash
 cd backend
-pytest -q
+python -m pytest -q
 ```
 
 ## API endpoints
