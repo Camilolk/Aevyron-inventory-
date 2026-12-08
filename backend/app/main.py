@@ -4,7 +4,9 @@ import sqlite3
 from contextlib import contextmanager
 from decimal import Decimal
 from typing import Literal
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends, Header
+from .security import hash_password, verify_password, new_session, session_digest, permitted
+import time
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="Aevyron Inventory API", version="0.2.0")
@@ -17,6 +19,12 @@ def database():
     try:
         conn.execute("PRAGMA foreign_keys=ON")
         conn.executescript("""
+        CREATE TABLE IF NOT EXISTS users (
+            username TEXT PRIMARY KEY, password_hash TEXT NOT NULL, role TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS sessions (
+            digest TEXT PRIMARY KEY, username TEXT NOT NULL REFERENCES users(username), expires INTEGER NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS products (
             id INTEGER PRIMARY KEY, sku TEXT UNIQUE NOT NULL,
             name TEXT NOT NULL, price TEXT NOT NULL,
@@ -51,16 +59,67 @@ class MovementCreate(BaseModel):
     quantity: int = Field(gt=0, le=1000000000)
     kind: Literal["in", "out"]
 
+class Login(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=256)
+
+class UserCreate(Login):
+    role: Literal["admin", "supervisor", "warehouse"]
+
+def require(permission):
+    def check(authorization: str = Header(default="")):
+        if not authorization.startswith("Bearer "):
+            raise HTTPException(401, "Authentication required")
+        with database() as db:
+            user = db.execute("SELECT u.username,u.role FROM sessions s JOIN users u ON s.username=u.username WHERE s.digest=? AND s.expires>?", (session_digest(authorization[7:]), int(time.time()))).fetchone()
+            if not user:
+                raise HTTPException(401, "Invalid or expired session")
+            if not permitted(user["role"], permission):
+                raise HTTPException(403, "Permission denied")
+            return dict(user)
+    return check
+
+@app.post("/auth/login")
+def login(payload: Login):
+    with database() as db:
+        user = db.execute("SELECT * FROM users WHERE username=?", (payload.username,)).fetchone()
+        if not user or not verify_password(payload.password, user["password_hash"]):
+            raise HTTPException(401, "Invalid credentials")
+        token, digest = new_session()
+        db.execute("DELETE FROM sessions WHERE expires<=?", (int(time.time()),))
+        db.execute("INSERT INTO sessions VALUES(?,?,?)", (digest, user["username"], int(time.time())+3600))
+        return {"token": token, "role": user["role"]}
+
+@app.post("/auth/logout")
+def logout(authorization: str = Header(default="")):
+    if authorization.startswith("Bearer "):
+        with database() as db:
+            db.execute("DELETE FROM sessions WHERE digest=?", (session_digest(authorization[7:]),))
+    return {"status": "ok"}
+
+@app.post("/users", status_code=201, dependencies=[Depends(require("users"))])
+def create_user(payload: UserCreate):
+    try:
+        encoded = hash_password(payload.password)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    with database() as db:
+        try:
+            db.execute("INSERT INTO users VALUES(?,?,?)", (payload.username, encoded, payload.role))
+        except sqlite3.IntegrityError as exc:
+            raise HTTPException(409, "Username already exists") from exc
+    return {"username": payload.username, "role": payload.role}
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
-@app.get("/products")
+@app.get("/products", dependencies=[Depends(require("read"))])
 def list_products():
     with database() as db:
         return [dict(r) for r in db.execute("SELECT * FROM products ORDER BY id")]
 
-@app.post("/products", status_code=201)
+@app.post("/products", status_code=201, dependencies=[Depends(require("create"))])
 def create_product(payload: ProductCreate):
     with database() as db:
         try:
@@ -74,7 +133,7 @@ def create_product(payload: ProductCreate):
                 (pid, "in", payload.stock, payload.stock))
         return dict(db.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone())
 
-@app.post("/products/{product_id}/movements", status_code=201)
+@app.post("/products/{product_id}/movements", status_code=201, dependencies=[Depends(require("move"))])
 def move_stock(product_id: int, payload: MovementCreate):
     with database() as db:
         product = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
@@ -90,14 +149,14 @@ def move_stock(product_id: int, payload: MovementCreate):
             (product_id, payload.kind, payload.quantity, stock))
         return dict(db.execute("SELECT * FROM movements WHERE id=?", (cur.lastrowid,)).fetchone())
 
-@app.get("/products/{product_id}/movements")
+@app.get("/products/{product_id}/movements", dependencies=[Depends(require("read"))])
 def product_movements(product_id: int):
     with database() as db:
         if not db.execute("SELECT id FROM products WHERE id=?", (product_id,)).fetchone():
             raise HTTPException(404, "Product not found")
         return [dict(r) for r in db.execute("SELECT * FROM movements WHERE product_id=? ORDER BY id", (product_id,))]
 
-@app.get("/dashboard")
+@app.get("/dashboard", dependencies=[Depends(require("read"))])
 def dashboard():
     with database() as db:
         rows = [dict(r) for r in db.execute("SELECT * FROM products")]
