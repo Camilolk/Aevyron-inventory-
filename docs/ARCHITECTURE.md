@@ -1,10 +1,10 @@
 # Arquitectura / Architecture
 
 ## MVP actual / Current MVP
-- `backend/app/main.py`: FastAPI application and in-memory product/movement logic.
+- `backend/app/main.py`: FastAPI application and SQLite-backed product/movement logic.
 - `backend/tests/`: API tests with pytest and TestClient.
-- No authentication, durable database, frontend, or AI yet.
-- The in-memory store resets on restart; this is a **learning prototype**, not a production service.
+- No authentication, PostgreSQL, frontend, or AI yet.
+- SQLite persists data across restarts; this is a **learning prototype**, not a production service.
 
 ## Arquitectura objetivo / Target architecture
 
@@ -28,4 +28,4 @@ React + TypeScript (planned)
 - Every accepted movement is recorded with its resulting stock balance.
 
 ## Security backlog / Pendientes de seguridad
-Persistent storage and database transactions, JWT/session authentication, role-based permissions, rate limiting, pagination, input constraints, secrets management, audit metadata, and automated dependency checks.
+PostgreSQL migration, JWT/session authentication, role-based permissions, rate limiting, pagination, input constraints, secrets management, audit metadata, and automated dependency checks.
