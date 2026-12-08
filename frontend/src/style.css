@@ -1,2 +1,23 @@
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif}.app{--bg:#f1f5f9;--panel:#fff;--text:#17253b;--line:#dbe3ee;display:grid;grid-template-columns:210px 1fr;min-height:100vh;background:var(--bg);color:var(--text)}.dark{--bg:#101827;--panel:#1d293b;--text:#edf3ff;--line:#35445b}aside{background:#14233b;color:#e2e8f0;padding:28px 20px}aside h2{letter-spacing:3px;color:#a5c9ff;font-size:20px}aside p{margin-top:32px}main{padding:32px;min-width:0}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:32px;margin:8px 0 24px}small{opacity:.75}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}article,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}article strong{display:block;font-size:32px;margin-top:12px}h2{font-size:18px;margin-top:0}form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:5px}input,select,button{font:inherit;border-radius:6px;padding:9px 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);max-width:100%}button{background:#2859b8;color:white;cursor:pointer}button:disabled{opacity:.5}table{border-collapse:collapse;width:100%;margin-top:15px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}.scroll{overflow:auto}.error{color:#b91c1c;background:#fee2e2;padding:12px}footer{opacity:.7}@media(max-width:700px){.app{display:block}aside{padding:12px}aside p{display:none}main{padding:16px}.metrics{gap:6px}article{padding:10px}article strong{font-size:24px}}
 .login{min-height:100vh;display:grid;place-items:center;background:#14233b;color:#17253b}.login .panel{width:min(420px,100%);background:white;padding:32px}.login form{display:grid;margin-top:20px}.login input{width:100%}.login h1{letter-spacing:4px}.login button{border:0}
+
+:root{font-family:Inter,system-ui,sans-serif;font-synthesis:none}
+.app{--accent:#2563eb;--muted:#64748b;--shadow:0 4px 18px #17253b08;grid-template-columns:240px minmax(0,1fr)}
+.dark{--accent:#60a5fa;--muted:#a5b4c8;--shadow:none;color-scheme:dark}
+aside{background:linear-gradient(160deg,#101e35,#172c4c);position:sticky;top:0;height:100vh}
+aside h2{font-size:22px;margin-bottom:6px}aside small{font-size:10px;letter-spacing:2px}
+aside a{display:block;color:#cbd5e1;text-decoration:none;padding:12px;border-radius:8px;margin-top:8px}aside a:hover,aside a:focus-visible{background:#ffffff18;color:white}
+main{padding:36px clamp(20px,4vw,56px);max-width:1600px;width:100%;margin:auto}
+header{gap:16px;flex-wrap:wrap;margin-bottom:18px}header h1{margin-bottom:0}header small{letter-spacing:1.5px;font-size:11px}
+article,.panel{border-radius:16px;box-shadow:var(--shadow);padding:24px}
+.metrics article{border-top:3px solid var(--accent)}.metrics article:last-child{border-top-color:#d97706}
+article strong{font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.panel h2{font-size:19px;letter-spacing:-.3px}.panel h3{font-size:15px;margin-top:24px}
+label{font-size:13px;font-weight:600}input,select{min-height:42px}button{min-height:40px;border:0;background:#2459c4;font-weight:600;transition:background .15s}
+button:hover:not(:disabled){background:#19449c}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+.panel button{margin:3px 4px 3px 0}th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);background:var(--bg)}td{font-size:14px}tbody tr:hover{background:var(--bg)}.scroll{border-radius:8px}
+.stock-low{color:#a85b00;font-weight:700}.dark .stock-low{color:#fbbf24}.stock-ok{color:#15803d;font-weight:600}.dark .stock-ok{color:#86efac}
+footer{font-size:12px;padding:12px 0}.login{background:radial-gradient(ellipse at top,#284c7d,#101e35);padding:20px}.login .panel{box-shadow:0 20px 70px #0004;border-radius:20px}
+@media(max-width:900px){.app{grid-template-columns:180px minmax(0,1fr)}main{padding:20px}.panel{padding:18px}}
+@media(max-width:700px){.app{display:block}aside{position:static;height:auto;padding:16px}aside nav{display:flex;overflow:auto;gap:6px}aside a{white-space:nowrap;font-size:12px;padding:8px}main{padding:14px}.metrics article{padding:12px}.metrics article strong{font-size:22px}.metrics article small{font-size:11px}header h1{font-size:26px}form label{flex:1 1 140px}form input,form select{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
