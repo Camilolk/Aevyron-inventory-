@@ -250,3 +250,13 @@ def professional_report(extension: Literal["xlsx", "pdf"]):
         rows = [dict(row) for row in db.execute("SELECT p.*,c.name AS category,s.name AS supplier FROM products p LEFT JOIN categories c ON p.category_id=c.id LEFT JOIN suppliers s ON p.supplier_id=s.id ORDER BY p.sku")]
     content, media = build_report(rows, extension)
     return Response(content=content, media_type=media, headers={"Content-Disposition": f"attachment; filename=inventory.{extension}"})
+
+class InsightQuery(BaseModel):
+    question: str = Field(min_length=1,max_length=500)
+    language: Literal["es","en"] = "es"
+
+@app.post("/insights", dependencies=[Depends(require("report"))])
+def insights(payload: InsightQuery):
+    from .insights import analyze
+    with database() as db:
+        return analyze(db,payload.question,payload.language)
