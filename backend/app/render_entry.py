@@ -11,6 +11,7 @@ def initialize():
     password = os.environ["AEVYRON_ADMIN_PASSWORD"]
     with database() as db:
         db.execute("INSERT OR IGNORE INTO users VALUES(?,?,?)", ("admin", hash_password(password), "admin"))
+        db.execute("INSERT OR IGNORE INTO users VALUES(?,?,?)", ("guest", hash_password("AevyronDemo2026!"), "guest"))
         empty = not db.execute("SELECT 1 FROM products LIMIT 1").fetchone()
     if empty:
         seed()
