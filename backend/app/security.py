@@ -4,6 +4,7 @@ import hmac
 import secrets
 
 ROLES = {
+    "guest": frozenset({"read", "report"}),
     "admin": frozenset({"read", "move", "create", "report", "users"}),
     "supervisor": frozenset({"read", "move", "create", "report"}),
     "warehouse": frozenset({"read", "move"}),
