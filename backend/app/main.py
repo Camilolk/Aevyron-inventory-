@@ -28,6 +28,12 @@ def database():
         CREATE TABLE IF NOT EXISTS sessions (
             digest TEXT PRIMARY KEY, username TEXT NOT NULL REFERENCES users(username), expires INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS categories (
+            id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE
+        );
+        CREATE TABLE IF NOT EXISTS suppliers (
+            id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, contact TEXT NOT NULL DEFAULT ''
+        );
         CREATE TABLE IF NOT EXISTS products (
             id INTEGER PRIMARY KEY, sku TEXT UNIQUE NOT NULL,
             name TEXT NOT NULL, price TEXT NOT NULL,
@@ -43,6 +49,11 @@ def database():
         );
         """)
         conn.execute("BEGIN IMMEDIATE")
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(products)")}
+        if "category_id" not in columns:
+            conn.execute("ALTER TABLE products ADD COLUMN category_id INTEGER REFERENCES categories(id)")
+        if "supplier_id" not in columns:
+            conn.execute("ALTER TABLE products ADD COLUMN supplier_id INTEGER REFERENCES suppliers(id)")
         yield conn
         conn.commit()
     except BaseException:
@@ -182,3 +193,52 @@ def inventory_report():
         for row in db.execute("SELECT sku,name,price,stock,min_stock FROM products ORDER BY sku"):
             writer.writerow([safe(value) for value in row])
     return Response(content="\ufeff"+output.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=inventory.csv"})
+
+class CategoryCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+class SupplierCreate(CategoryCreate):
+    contact: str = Field(default="", max_length=200)
+
+class ProductClassification(BaseModel):
+    category_id: int | None = None
+    supplier_id: int | None = None
+
+@app.get("/categories", dependencies=[Depends(require("read"))])
+def categories():
+    with database() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM categories ORDER BY name")]
+
+@app.post("/categories", status_code=201, dependencies=[Depends(require("create"))])
+def add_category(payload: CategoryCreate):
+    with database() as db:
+        try:
+            cur = db.execute("INSERT INTO categories(name) VALUES(?)", (payload.name,))
+        except sqlite3.IntegrityError as exc:
+            raise HTTPException(409, "Category already exists") from exc
+        return {"id": cur.lastrowid, "name": payload.name}
+
+@app.get("/suppliers", dependencies=[Depends(require("read"))])
+def suppliers():
+    with database() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM suppliers ORDER BY name")]
+
+@app.post("/suppliers", status_code=201, dependencies=[Depends(require("create"))])
+def add_supplier(payload: SupplierCreate):
+    with database() as db:
+        try:
+            cur = db.execute("INSERT INTO suppliers(name,contact) VALUES(?,?)", (payload.name,payload.contact))
+        except sqlite3.IntegrityError as exc:
+            raise HTTPException(409, "Supplier already exists") from exc
+        return {"id": cur.lastrowid, **payload.model_dump()}
+
+@app.patch("/products/{product_id}/classification", dependencies=[Depends(require("create"))])
+def classify_product(product_id: int, payload: ProductClassification):
+    with database() as db:
+        if not db.execute("SELECT id FROM products WHERE id=?", (product_id,)).fetchone():
+            raise HTTPException(404, "Product not found")
+        try:
+            db.execute("UPDATE products SET category_id=?,supplier_id=? WHERE id=?", (payload.category_id,payload.supplier_id,product_id))
+        except sqlite3.IntegrityError as exc:
+            raise HTTPException(422, "Unknown category or supplier") from exc
+        return dict(db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone())
