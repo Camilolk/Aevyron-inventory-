@@ -242,3 +242,11 @@ def classify_product(product_id: int, payload: ProductClassification):
         except sqlite3.IntegrityError as exc:
             raise HTTPException(422, "Unknown category or supplier") from exc
         return dict(db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone())
+
+@app.get("/reports/inventory.{extension}", dependencies=[Depends(require("report"))])
+def professional_report(extension: Literal["xlsx", "pdf"]):
+    from .reports import build_report
+    with database() as db:
+        rows = [dict(row) for row in db.execute("SELECT p.*,c.name AS category,s.name AS supplier FROM products p LEFT JOIN categories c ON p.category_id=c.id LEFT JOIN suppliers s ON p.supplier_id=s.id ORDER BY p.sku")]
+    content, media = build_report(rows, extension)
+    return Response(content=content, media_type=media, headers={"Content-Disposition": f"attachment; filename=inventory.{extension}"})
