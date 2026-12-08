@@ -3,10 +3,8 @@ from fastapi.testclient import TestClient
 from app import main
 
 @pytest.fixture(autouse=True)
-def reset_store():
-    main.products.clear()
-    main.movements.clear()
-    main.next_id = 1
+def reset_store(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, 'DB_PATH', str(tmp_path / 'test.sqlite3'))
 
 client = TestClient(main.app)
 
@@ -18,7 +16,7 @@ def test_create_and_move_stock():
     assert client.post(f"/products/{product_id}/movements", json={"kind": "in", "quantity": 4}).status_code == 201
     assert client.post(f"/products/{product_id}/movements", json={"kind": "out", "quantity": 2}).status_code == 201
     assert client.get("/products").json()[0]["stock"] == 5
-    assert len(client.get(f"/products/{product_id}/movements").json()) == 2
+    assert len(client.get(f"/products/{product_id}/movements").json()) == 3
 
 def test_cannot_oversell():
     product = client.post("/products", json={"sku": "B-002", "name": "Box", "price": 5, "stock": 1}).json()
