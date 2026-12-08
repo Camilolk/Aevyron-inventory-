@@ -21,3 +21,5 @@ footer{font-size:12px;padding:12px 0}.login{background:radial-gradient(ellipse a
 @media(max-width:900px){.app{grid-template-columns:180px minmax(0,1fr)}main{padding:20px}.panel{padding:18px}}
 @media(max-width:700px){.app{display:block}aside{position:static;height:auto;padding:16px}aside nav{display:flex;overflow:auto;gap:6px}aside a{white-space:nowrap;font-size:12px;padding:8px}main{padding:14px}.metrics article{padding:12px}.metrics article strong{font-size:22px}.metrics article small{font-size:11px}header h1{font-size:26px}form label{flex:1 1 140px}form input,form select{width:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.login input{background:#182536;color:#fff;border:1px solid #64748b;border-radius:8px;padding:10px;width:100%;box-sizing:border-box}.login label{color:#e2e8f0}.login .panel>button:last-child{margin-top:16px;width:100%;background:#334155}
