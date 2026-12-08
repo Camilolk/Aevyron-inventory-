@@ -31,7 +31,7 @@ El proyecto parte de necesidades habituales de gestión de almacén, pero se des
 
 ### Después del MVP
 
-Gestión de proveedores, autenticación y roles, exportación a CSV/Excel/PDF, códigos de barras y un asistente de IA para consultar el inventario en lenguaje natural. Estas características **aún no están implementadas**.
+Gestión de proveedores, autenticación y roles, exportación a CSV/Excel/PDF, códigos de barras y un asistente de IA para consultar el inventario en lenguaje natural. Estas características **aún no están implementadas**. El backend inicial usa SQLite persistente y transacciones atómicas.
 
 ### Estructura prevista
 
@@ -80,7 +80,7 @@ React, TypeScript, Vite · Python, FastAPI · PostgreSQL · pytest · GitHub Act
 5. Authentication, reporting and deployment.
 6. Optional AI assistant with explicitly controlled data access.
 
-**Planned features are not implemented yet.** This README describes the product direction, not a completed application.
+The initial backend uses persistent SQLite and atomic transactions. **Remaining planned features are not implemented yet.** This README describes the product direction, not a completed application.
 
 ### Author
 
