@@ -5,6 +5,9 @@ from contextlib import contextmanager
 from decimal import Decimal
 from typing import Literal
 from fastapi import FastAPI, HTTPException, Depends, Header
+from fastapi.responses import Response
+import csv
+import io
 from .security import hash_password, verify_password, new_session, session_digest, permitted
 import time
 from pydantic import BaseModel, Field
@@ -162,3 +165,20 @@ def dashboard():
         rows = [dict(r) for r in db.execute("SELECT * FROM products")]
         return {"products": len(rows), "total_units": sum(p["stock"] for p in rows),
                 "low_stock": [p for p in rows if p["stock"] <= p["min_stock"]]}
+
+@app.get("/users", dependencies=[Depends(require("users"))])
+def list_users():
+    with database() as db:
+        return [dict(row) for row in db.execute("SELECT username,role FROM users ORDER BY username")]
+
+@app.get("/reports/inventory.csv", dependencies=[Depends(require("report"))])
+def inventory_report():
+    def safe(value):
+        return "'" + value if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")) else value
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["SKU", "Name", "Price", "Stock", "Minimum stock"])
+    with database() as db:
+        for row in db.execute("SELECT sku,name,price,stock,min_stock FROM products ORDER BY sku"):
+            writer.writerow([safe(value) for value in row])
+    return Response(content="\ufeff"+output.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=inventory.csv"})
