@@ -1,0 +1,17 @@
+name: Docker smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - run: curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8080/api/health
+      - run: docker compose exec -T backend python -m app.demo
+      - run: docker compose exec -T backend python -c "from app.main import database; exec('with database() as db:\\n assert db.execute(\"SELECT COUNT(*) FROM products\").fetchone()[0] == 8')"
+      - if: always()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
