@@ -4,9 +4,21 @@
 
 Bilingual inventory management portfolio project built with React, TypeScript, FastAPI and SQLite.
 
+## Live demo / Demostración pública
+
+**[Explore Aevyron Inventory →](https://aevyron-inventory.onrender.com)**
+
+Select **Explore demo / Explorar demo** to enter without registration. The guest account is intended for read-only exploration of fictional inventory, reports and analytics.
+
+Demo gratuita para reclutadores y empresas: consulta productos, existencias, categorías, proveedores e informes sin crear una cuenta.
+
+The free Render instance may take a minute or longer to wake up. Its SQLite storage is ephemeral; never upload confidential or real business data to this shared demo.
+
 ## Features / Funcionalidades
 
 - Product catalog, SKU, stock movements and low-stock alerts.
+- Inventory valuation in COP and category/stock status charts.
+- Public guest access with read-only permissions.
 - Persistent categories and suppliers.
 - Session authentication and administrator, supervisor and warehouse roles.
 - CSV, Excel and PDF reports.
@@ -32,7 +44,9 @@ Abre http://localhost:8080 e inicia sesión con el administrador que acabas de c
 
 ## Architecture
 
-Browser → React/TypeScript → Nginx → FastAPI → SQLite persistent volume.
+Local: Browser → React/TypeScript → Nginx → FastAPI → SQLite persistent volume.
+
+Hosted demo: React static assets and FastAPI mounted under /api in a single Docker service on Render, with ephemeral SQLite.
 
 See [deployment instructions](docs/DEPLOYMENT.md) and [architecture](docs/ARCHITECTURE.md).
 
